@@ -55,6 +55,7 @@ Message build_fsuccessor(uint32_t id, const std::string& ip, int port){
     args.insert({"origin_id", std::to_string(static_cast<unsigned>(hash_addr(ip + ":" + std::to_string(port))))});
     args.insert({"purpose", "find"});
     args.insert({"ttl", "256"});
+    args.insert({"jumps","0"});
     message.args = std::move(args);
     return message;
 }
@@ -143,8 +144,19 @@ void Node::handle_fsuccessor(const Message& message) {
         if (!joined) return;
         successor = fingers[0];
     }
+
+    /*
+    std::cout<< "mensaje recibido: FIND_SUCC"<<std::endl;
+    for (auto& [key, value] : message.args) {
+        std::cout << key << " -> " << value << std::endl;
+    }
+    //permite ver el flujo de mensajes
+    */
+    
+        
     const int t = std::stoi(message.args.at("target"));
     const int ttl = std::stoi(message.args.at("ttl"));
+    const int current_jumps = stoi(message.args.at("jumps"));
     if (t < 0 || t > 255 || ttl <= 0) return;
     const uint8_t target = static_cast<uint8_t>(t);
 
@@ -166,11 +178,13 @@ void Node::handle_fsuccessor(const Message& message) {
     if (same_node(next, self_ref())) return;
     Message forward = message;
     forward.args["ttl"] = std::to_string(ttl - 1);
+    forward.args["jumps"] = std::to_string(current_jumps + 1); 
     // Si un dedo obsoleto falla, se intenta el sucesor inmediato.
     if (!send_message(next, forward) && !same_node(next, successor)) {
         invalidate_peer(next);
         send_message(successor, forward);
     }
+    
 }
 
 void Node::handle_found_successor(const Message& message) {
@@ -197,12 +211,15 @@ void Node::handle_found_successor(const Message& message) {
         write_node(notification, "node", self_ref());
         send_message(result, notification);
         std::cout << "JOIN completado; sucesor: " << noderef_to_str(result) << std::endl;
+        //para docu: std::cout<<message.args.at("jumps")<<std::endl
     } else if (purpose == "finger") {
         const int index = std::stoi(message.args.at("index"));
         if (index < 1 || index >= TABLE_SIZE) return;
         std::lock_guard<std::mutex> lock(*state_mutex);
         if (joined) fingers[index] = result;
+        //para docu: std::cout<<message.args.at("jumps")<<std::endl
     } else if (purpose == "find") {
+        //para docu: std::cout<<message.args.at("jumps")<<std::endl
         std::cout << "succ(" << message.args.at("target") << ") = "
                   << noderef_to_str(result) << std::endl;
     }
@@ -241,11 +258,10 @@ void Node::handle_set_succ(const Message& message) {
         std::lock_guard<std::mutex> lock(*state_mutex);
         if(!this->joined) return;
         this->fingers[0] = origin;
-        std::cout << "SUCCESSOR NOW: "
+        std::cout << "EL sucesor cambió a: "
           << noderef_to_str(fingers[0]) << std::endl;
     }
-    std::cout << "SUCCESSOR NOW: "
-          << noderef_to_str(fingers[0]) << std::endl;
+    
 }
 
 void Node::handle_set_pred(const Message& message) {
@@ -255,7 +271,7 @@ void Node::handle_set_pred(const Message& message) {
         if(!this->joined) return;
         this->predecessor = origin;
         this->has_predecessor = true;
-        std::cout << "PREDECESSOR NOW: "
+        std::cout << "El predecesor cambió a: "
           << noderef_to_str(predecessor) << std::endl;
     }
 }
@@ -511,18 +527,18 @@ void Node::leave(){
         pred = this->predecessor;
     }
     if(same_node(pred, self_ref()) && same_node(succ, self_ref())){
-        std::cout<<"EL ANILLO TENÍA UN SOLO NODO"<<std::endl;
+        std::cout<<"Anillo de un único nodo"<<std::endl;
     } else {
         Message set_pred{};
         set_pred.type = MessageType::SET_PREDECESSOR;
         write_node(set_pred, "node", pred);
         send_message(succ, set_pred);
-        std::cout << "SET_PREDECESSOR ENVIADO A NODO CON ID:"<< succ.id << " IP: " << succ.ip << " PUERTO: "<< succ.port << std::endl;
+        std::cout << "SET_PREDECESSOR Enviado al nodo con ID:"<< succ.id << " IP: " << succ.ip << " Puerto: "<< succ.port << std::endl;
         Message set_succ{};
         set_succ.type = MessageType::SET_SUCCESSOR;
         write_node(set_succ, "node", succ);
         send_message(pred, set_succ);
-        std::cout << "SET_SUCCESSOR ENVIADO A NODO CON ID:"<< pred.id << " IP: " << pred.ip << " PUERTO: "<< pred.port << std::endl;
+        std::cout << "SET_SUCCESSOR Enviado al nodo con ID:"<< pred.id << " IP: " << pred.ip << " Puerto: "<< pred.port << std::endl;
     }
     {   
         std::lock_guard<std::mutex> lock(*state_mutex);

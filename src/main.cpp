@@ -60,7 +60,7 @@ static void handle_commands(const string& ip, int port){
                 string& target_ip = tokens[1]; int target_port = stoi(tokens[2]);
                 node.join(target_ip, target_port);
 
-            } else cout << "bad usage" << endl;
+            } else cout << "mal uso" << endl;
 
             break;
         case Cmd::STATUS:
@@ -85,11 +85,11 @@ static void handle_commands(const string& ip, int port){
                 if (search_id >= 0 && search_id <= 255) {
                     node.find_successor(static_cast<uint8_t>(search_id));
                 } else cout << "ID debe estar entre 0 y 255" << endl;
-            } else cout << "bad usage" << endl;
+            } else cout << "mal uso" << endl;
             break;
         case Cmd::LEAVE:
             if (!joined){
-                cout << "not joined yet" << endl;
+                cout << "no se ha unido a un anillo todavía" << endl;
                 break;
             }
             node.leave();
@@ -98,7 +98,7 @@ static void handle_commands(const string& ip, int port){
             return;
             
         case Cmd::INVALID:
-            cout << "invalid commmand" << endl;
+            cout << "comando inválido" << endl;
             break;
         }
     }
@@ -112,7 +112,7 @@ static void handle_commands(const string& ip, int port){
 
 int main(const int argc, const char* argv[]){
     if (argc != 3){
-        cerr << "usage: ./main ip port" << endl;
+        cerr << "uso: ./main ip port" << endl;
         return 1;
     }
     handle_commands(argv[1], atoi(argv[2]));
