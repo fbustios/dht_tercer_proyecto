@@ -1,0 +1,4 @@
+rep,N,derribados,exito_minimo,t_exito_minimo_s,t_primer_100_s,t_recuperacion_100_s,t_sin_dedos_invalidos_s,dedos_invalidos_max
+0,64,19,0.4375,3.0,11.02,11.02,42.29,115
+1,64,19,0.4688,3.0,9.02,9.02,41.24,114
+2,64,19,0.4688,3.0,11.02,11.02,43.23,86
